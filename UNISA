@@ -1,0 +1,61 @@
+#tem que ter as bibliotecas streamlirt e panda, para seu funcionamento
+
+Import streamlit as st
+import pandas as pd
+from datetime import datetime
+
+# Configuração da página
+st.set_page_config(page_title="Sistema de Consultas", layout="centered")
+
+# Função para carregar ou criar o banco de dados local
+def carregar_dados():
+    try:
+        return pd.read_csv("consultas.csv")
+    except FileNotFoundError:
+        return pd.DataFrame(columns=["Paciente", "Especialidade", "Data", "Horário"])
+
+# Interface Principal
+st.title("🏥 Agendamento de Consultas")
+st.subheader("Trabalho Acadêmico - Sistema Simples")
+
+menu = ["Agendar Consulta", "Ver Agendamentos"]
+escolha = st.sidebar.selectbox("Menu", menu)
+
+if escolha == "Agendar Consulta":
+    st.write("### Preencha os dados abaixo:")
+    
+    with st.form(key="form_agendamento"):
+        nome = st.text_input("Nome Completo do Paciente")
+        especialidade = st.selectbox("Especialidade", ["Clínico Geral", "Cardiologia", "Dermatologia", "Pediatria", "Ortopedia"])
+        data_consulta = st.date_input("Data da Consulta", min_value=datetime.today())
+        horario = st.time_input("Horário")
+        
+        botao_enviar = st.form_submit_button("Confirmar Agendamento")
+
+    if botao_enviar:
+        if nome == "":
+            st.error("Por favor, digite o nome do paciente.")
+        else:
+            # Salvar no DataFrame e exportar para CSV
+            novos_dados = pd.DataFrame([[nome, especialidade, data_consulta, horario]], 
+                                       columns=["Paciente", "Especialidade", "Data", "Horário"])
+            df = carregar_dados()
+            df = pd.concat([df, novos_dados], ignore_index=True)
+            df.to_csv("consultas.csv", index=False)
+            
+            st.success(f"Consulta para {nome} agendada com sucesso!")
+            st.balloons()
+
+elif escolha == "Ver Agendamentos":
+    st.write("### Consultas Marcadas")
+    df = carregar_dados()
+    
+    if df.empty:
+        st.info("Ainda não há consultas agendadas.")
+    else:
+        st.dataframe(df, use_container_width=True)
+        
+        # Opção para limpar a lista (útil para testes de faculdade)
+        if st.button("Limpar Histórico"):
+            pd.DataFrame(columns=["Paciente", "Especialidade", "Data", "Horário"]).to_csv("consultas.csv", index=False)
+            st.rerun()
